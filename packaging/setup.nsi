@@ -11,8 +11,15 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "SimpChinese"
-Section "Rnc 桌面应用"
+LangString AppName ${LANG_ENGLISH} "Rnc desktop app"
+LangString AppName ${LANG_SIMPCHINESE} "Rnc 桌面应用"
+LangString MenuName ${LANG_ENGLISH} "Add to classic context menu"
+LangString MenuName ${LANG_SIMPCHINESE} "经典右键菜单直接发送"
+LangString SendName ${LANG_ENGLISH} "Send to Mac (Rnc)"
+LangString SendName ${LANG_SIMPCHINESE} "发送到 Mac（Rnc）"
+Section "$(AppName)"
 SectionIn RO
 SetOutPath "$INSTDIR"
 File "../dist/windows/Rnc.exe"
@@ -25,8 +32,8 @@ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Rnc" "Disp
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Rnc" "DisplayIcon" "$INSTDIR\Rnc.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Rnc" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
-Section "经典右键菜单直接发送"
-WriteRegStr HKCU "Software\Classes\AllFilesystemObjects\shell\RncSend" "" "发送到 Mac（Rnc）"
+Section "$(MenuName)"
+WriteRegStr HKCU "Software\Classes\AllFilesystemObjects\shell\RncSend" "" "$(SendName)"
 WriteRegStr HKCU "Software\Classes\AllFilesystemObjects\shell\RncSend" "Icon" '"$INSTDIR\Rnc.exe",0'
 WriteRegStr HKCU "Software\Classes\AllFilesystemObjects\shell\RncSend" "MultiSelectModel" "Document"
 WriteRegStr HKCU "Software\Classes\AllFilesystemObjects\shell\RncSend\command" "" '"$INSTDIR\Rnc.exe" --send "%1"'

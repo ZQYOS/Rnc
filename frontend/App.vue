@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { english, t, message, title } from "./i18n";
 import Device from "./Device.vue";
 import { ref, computed, onMounted } from "vue";
 import {
@@ -45,6 +46,8 @@ type State = {
   classic: boolean;
   modern: boolean;
   me: Peer;
+  language: string;
+  english: boolean;
   now: number;
   started: number;
   verified: Record<string, number>;
@@ -78,7 +81,39 @@ function kind(p: Peer) {
     (p.OS === "darwin" ? "mac" : "desktop")
   );
 }
-const letter = ref("J"),
+const recording = ref(false);
+function startRecording(e: MouseEvent) {
+  (e.currentTarget as HTMLButtonElement).focus();
+  recording.value = true;
+}
+function capture(e: KeyboardEvent) {
+  if (!recording.value || e.key === "Tab") return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.key === "Escape") {
+    recording.value = false;
+    return;
+  }
+  if (e.repeat || ["Shift", "Control", "Meta", "Alt"].includes(e.key)) return;
+  const key = e.code.replace(/^(Key|Digit)/, "");
+  const mods = [
+    e.ctrlKey ? "Ctrl" : "",
+    e.altKey ? "Alt" : "",
+    e.shiftKey ? "Shift" : "",
+    e.metaKey ? "Cmd" : "",
+  ].filter(Boolean);
+  if (
+    !(e.ctrlKey || e.altKey || e.metaKey) ||
+    !/^([A-Z0-9]|F([1-9]|1[0-2]))$/.test(key) ||
+    (e.metaKey && state.value?.me.OS !== "darwin")
+  ) {
+    warn("请按修饰键和一个字母、数字或 F1–F12");
+    return;
+  }
+  letter.value = [...mods, key].join("+");
+  recording.value = false;
+}
+const letter = ref("Ctrl+J"),
   target = ref(""),
   enabled = ref(false),
   model = ref("");
@@ -130,7 +165,7 @@ const size = (n: number) =>
 const done = ref<Record<string, boolean>>({});
 let timer: number;
 function warn(e: unknown) {
-  error.value = String(e);
+  error.value = message(String(e).trim());
   clearTimeout(timer);
   timer = window.setTimeout(() => (error.value = ""), 4800);
 }
@@ -152,6 +187,8 @@ async function refresh() {
       }
     }
   }
+  english.value = next.english ?? !navigator.language.startsWith("zh");
+  document.documentElement.lang = english.value ? "en" : "zh-CN";
   state.value = next;
 }
 async function poll() {
@@ -188,10 +225,12 @@ async function toggle(
 }
 function navigate(next: string) {
   sheet.value = "";
+  recording.value = false;
   page.value = next;
   if (next === "settings") {
     enabled.value = !!state.value!.shortcut;
-    letter.value = state.value!.shortcut || "J";
+    letter.value = state.value!.shortcut || "Ctrl+J";
+    if (letter.value.length === 1) letter.value = "Ctrl+" + letter.value;
     target.value =
       state.value!.shortcutID ||
       state.value!.preferred ||
@@ -205,7 +244,7 @@ function navigate(next: string) {
 async function pick(p: Peer, dir = false) {
   sheet.value = "";
   try {
-    const paths = await bridge.Pick(dir);
+    const paths = await bridge.Pick(dir, english.value);
     if (paths?.length) await act("send", { ID: p.ID, Paths: paths });
   } catch (e) {
     warn(e);
@@ -213,7 +252,7 @@ async function pick(p: Peer, dir = false) {
 }
 async function choose() {
   try {
-    const paths = await bridge.Pick(true);
+    const paths = await bridge.Pick(true, english.value);
     if (paths?.length) folder.value = paths[0];
   } catch (e) {
     warn(e);
@@ -279,15 +318,19 @@ onMounted(() => {
   <main v-if="state">
     <header>
       <button v-if="page !== 'home'" class="back" @click="navigate('home')">
-        <ChevronLeft />设备
+        <ChevronLeft />{{ t("设备") }}
       </button>
       <b>{{
-        page === "home" ? "Rnc" : page === "settings" ? "设置" : "传输记录"
+        page === "home"
+          ? "Rnc"
+          : page === "settings"
+            ? t("设置")
+            : t("传输记录")
       }}</b>
       <button
         v-if="page === 'home'"
         class="round gear"
-        title="设置"
+        :title="t('设置')"
         @click="navigate('settings')"
       >
         <Settings />
@@ -295,7 +338,7 @@ onMounted(() => {
     </header>
     <Transition name="fade" mode="out-in">
       <section v-if="page === 'home'" key="home" class="home">
-        <div class="identity" :title="kinds[kind(state.me)]">
+        <div class="identity" :title="t(kinds[kind(state.me)])">
           <Device :kind="kind(state.me)" />
           <span class="dot" :class="{ disconnected: !state.ips?.length }"></span
           >{{ state.me.Name }}
@@ -306,10 +349,10 @@ onMounted(() => {
             <div class="computer laptop"><i /></div>
             <div class="signal"><Wifi /></div>
           </div>
-          <h1>连接你的电脑</h1>
-          <p>配对一次，就能在同一局域网内互传文件。</p>
+          <h1>{{ t("连接你的电脑") }}</h1>
+          <p>{{ t("配对一次，就能在同一局域网内互传文件。") }}</p>
           <button class="primary" @click="sheet = 'add'">
-            <Plus />添加设备
+            <Plus />{{ t("添加设备") }}
           </button>
         </div>
         <template v-else>
@@ -323,8 +366,8 @@ onMounted(() => {
               <button
                 class="device"
                 :data-peer="p.ID"
-                :title="statusLabel[presence(p)]"
-                :aria-label="p.Name + '，' + statusLabel[presence(p)]"
+                :title="t(statusLabel[presence(p)])"
+                :aria-label="p.Name + ' · ' + t(statusLabel[presence(p)])"
                 @click="pick(p)"
                 @dragover.prevent="drag = p.ID"
                 @dragleave="drag = ''"
@@ -351,26 +394,33 @@ onMounted(() => {
                 <small>{{
                   [
                     current(p) ? pct(current(p)!) + "%" : "",
-                    state.preferred === p.ID ? "默认" : "",
+                    state.preferred === p.ID ? t("默认") : "",
                   ]
                     .filter(Boolean)
                     .join(" · ") || " "
                 }}</small>
               </button>
-              <button class="round more" @click="details(p)" title="设备选项">
+              <button
+                class="round more"
+                @click="details(p)"
+                :title="t('设备选项')"
+              >
                 <Ellipsis />
               </button>
             </article>
             <button class="device add" @click="sheet = 'add'">
-              <span class="halo"><Plus /></span><b>添加设备</b
+              <span class="halo"><Plus /></span><b>{{ t("添加设备") }}</b
               ><small>&nbsp;</small>
             </button>
           </div>
-          <p>点按设备选择文件，或将文件和文件夹拖到设备上。</p>
+          <p>{{ t("点按设备选择文件，或将文件和文件夹拖到设备上。") }}</p>
         </template>
         <footer>
-          <button @click="act('open')"><FolderOpen />接收文件夹</button
-          ><button @click="navigate('history')"><History />传输记录</button>
+          <button @click="act('open')">
+            <FolderOpen />{{ t("接收文件夹") }}</button
+          ><button @click="navigate('history')">
+            <History />{{ t("传输记录") }}
+          </button>
         </footer>
       </section>
       <section
@@ -384,15 +434,33 @@ onMounted(() => {
             :disabled="!name.trim() || busy"
             @click="awaitSave()"
           >
-            保存
+            {{ t("保存") }}
           </button>
         </div>
-        <h3>通用</h3>
+        <h3>{{ t("通用") }}</h3>
         <div class="group">
-          <label>设备名称<input v-model="name" maxlength="50" /></label>
           <label
-            >本机类型<select v-model="model">
-              <option value="">自动识别</option>
+            >{{ t("语言")
+            }}<select
+              :value="state.language || ''"
+              @change="
+                act('language', {
+                  Code: ($event.target as HTMLSelectElement).value,
+                })
+              "
+            >
+              <option value="">{{ t("系统默认") }}</option>
+              <option value="zh">简体中文</option>
+              <option value="en">English</option>
+            </select></label
+          >
+          <label
+            >{{ t("设备名称") }}<input v-model="name" maxlength="50"
+          /></label>
+          <label
+            >{{ t("本机类型")
+            }}<select v-model="model">
+              <option value="">{{ t("自动识别") }}</option>
               <option
                 v-for="k in state.me.OS === 'darwin'
                   ? ['macbook', 'macmini', 'imac', 'macstudio', 'macpro']
@@ -400,12 +468,15 @@ onMounted(() => {
                 :key="k"
                 :value="k"
               >
-                {{ kinds[k] }}
+                {{ t(kinds[k]) }}
               </option>
             </select></label
           >
           <label v-if="state.me.OS === 'windows'"
-            >{{ state.modern ? "一级右键菜单直接发送" : "经典右键菜单直接发送"
+            >{{
+              state.modern
+                ? t("一级右键菜单直接发送")
+                : t("经典右键菜单直接发送")
             }}<input
               class="toggle"
               type="checkbox"
@@ -414,7 +485,8 @@ onMounted(() => {
               @change="toggle('classic', $event)"
           /></label>
           <label
-            >登录时启动<input
+            >{{ t("登录时启动")
+            }}<input
               class="toggle"
               type="checkbox"
               :checked="state.startup"
@@ -422,7 +494,8 @@ onMounted(() => {
               @change="toggle('startup', $event)"
           /></label>
           <label
-            >仅已配对设备可见<input
+            >{{ t("仅已配对设备可见")
+            }}<input
               class="toggle"
               type="checkbox"
               :disabled="busy"
@@ -430,29 +503,33 @@ onMounted(() => {
               @change="toggle('private', $event)"
           /></label>
         </div>
-        <h3>快捷发送</h3>
+        <h3>{{ t("快捷发送") }}</h3>
         <div class="group">
           <label
-            >发送选中的文件<input
+            >{{ t("发送选中的文件")
+            }}<input
               class="toggle"
               type="checkbox"
               v-model="enabled"
               :disabled="!peers.length"
           /></label>
           <template v-if="enabled">
+            <div class="keyrow">
+              <span>{{ t("快捷键") }}</span><button
+                class="recorder"
+                :class="{ recording }"
+                @click="startRecording"
+                @blur="recording = false"
+                @keydown="capture"
+              >
+                {{
+                  recording ? t("按下组合键…") : letter.split("+").join(" + ")
+                }}</button
+              ><button @click="letter = 'Ctrl+J'">{{ t("重置") }}</button>
+            </div>
             <label
-              >快捷键<select v-model="letter">
-                <option
-                  v-for="l in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'"
-                  :value="l"
-                  :key="l"
-                >
-                  Ctrl + {{ l }}
-                </option>
-              </select></label
-            >
-            <label
-              >发送到<select v-model="target">
+              >{{ t("发送到")
+              }}<select v-model="target">
                 <option v-for="p in peers" :key="p.ID" :value="p.ID">
                   {{ p.Name }}
                 </option>
@@ -460,21 +537,33 @@ onMounted(() => {
             ></template
           >
         </div>
-        <p v-if="!peers.length">请先配对一台设备。</p>
+        <p v-if="!peers.length">{{ t("请先配对一台设备。") }}</p>
         <p v-else-if="enabled">
-          仅在{{
-            state.me.OS === "darwin" ? "访达" : "文件资源管理器"
-          }}位于前台时生效。保存后按快捷键直接发送。
+          {{
+            english
+              ? "In " +
+                (state.me.OS === "darwin" ? "Finder" : "File Explorer") +
+                ", select files and press the saved shortcut to send immediately."
+              : "仅在" +
+                (state.me.OS === "darwin" ? "访达" : "文件资源管理器") +
+                "位于前台时生效。保存后按快捷键直接发送。"
+          }}
+          <span v-if="/^(Ctrl|Cmd)\+[ACVXZSTNWFQ]$/.test(letter)" class="bad">{{
+            t("常用快捷键可能与文件管理器冲突。")
+          }}</span>
         </p>
-        <p v-if="state.shortcutError" class="bad">{{ state.shortcutError }}</p>
-        <h3>文件与通知</h3>
+        <p v-if="state.shortcutError" class="bad">
+          {{ message(state.shortcutError) }}
+        </p>
+        <h3>{{ t("文件与通知") }}</h3>
         <div class="group">
           <button @click="choose">
-            接收位置<span :title="folder">{{ folder }}</span
+            {{ t("接收位置") }}<span :title="folder">{{ folder }}</span
             ><ChevronRight />
           </button>
           <label
-            >传输完成提示音<input
+            >{{ t("传输完成提示音")
+            }}<input
               class="toggle"
               type="checkbox"
               :disabled="busy"
@@ -482,7 +571,8 @@ onMounted(() => {
               @change="toggle('sound', $event)"
           /></label>
           <label
-            >接收完成后通知<input
+            >{{ t("接收完成后通知")
+            }}<input
               class="toggle"
               type="checkbox"
               :disabled="busy"
@@ -490,14 +580,16 @@ onMounted(() => {
               @change="toggle('notify', $event)"
           /></label>
         </div>
-        <p>发送和接收成功时可播放提示音。仅在收到文件时发送系统通知。</p>
-        <small>Rnc 0.4.1 · {{ state.ips?.join(" / ") }}</small>
+        <p>
+          {{ t("发送和接收成功时可播放提示音。仅在收到文件时发送系统通知。") }}
+        </p>
+        <small>Rnc 0.5.0 · {{ state.ips?.join(" / ") }}</small>
       </section>
       <section v-else key="history" class="panel">
         <div v-if="!state.history?.length" class="empty">
           <History />
-          <h2>还没有传输记录</h2>
-          <p>发送和接收的文件都会显示在这里。</p>
+          <h2>{{ t("还没有传输记录") }}</h2>
+          <p>{{ t("发送和接收的文件都会显示在这里。") }}</p>
         </div>
         <div v-else class="group">
           <div class="row" v-for="(v, i) in state.history" :key="i">
@@ -505,7 +597,7 @@ onMounted(() => {
               :is="v.Title.startsWith('接收') ? ArrowDownLeft : ArrowUpRight"
             />
             <div class="grow">
-              {{ v.Title
+              {{ title(v.Title)
               }}<small
                 >{{ v.When }} · {{ size(v.Done) }} / {{ size(v.Total) }}</small
               >
@@ -518,7 +610,7 @@ onMounted(() => {
             <small
               class="status"
               :class="{ bad: v.Status.startsWith('失败') }"
-              >{{ v.Status }}</small
+              >{{ message(v.Status) }}</small
             >
           </div>
         </div>
@@ -530,37 +622,50 @@ onMounted(() => {
           <button
             v-if="!request"
             class="round close"
-            title="关闭"
+            :title="t('关闭')"
             @click="sheet = ''"
           >
             <X />
           </button>
           <template v-if="request"
             ><Radio class="feature" />
-            <h2>与 {{ request.Name }} 配对</h2>
+            <h2>
+              {{
+                english
+                  ? "Pair with " + request.Name
+                  : "与 " + request.Name + " 配对"
+              }}
+            </h2>
             <strong>{{ request.Code }}</strong>
-            <p>核对两台电脑上的配对码，数字一致后在两端确认。</p>
+            <p>{{ t("核对两台电脑上的配对码，数字一致后在两端确认。") }}</p>
             <div class="actions">
-              <button @click="confirmPair(false)">取消</button
-              ><button class="primary" @click="confirmPair(true)">
-                确认配对
+              <button @click="confirmPair(false)">
+                {{ t("取消") }}</button><button
+                class="primary"
+                @click="confirmPair(true)"
+              >
+                {{ t("确认配对") }}
               </button>
             </div></template
           >
           <template v-else-if="sheet === 'add' && state.private"
             ><Radio class="feature" />
-            <h2>仅已配对设备可见</h2>
+            <h2>{{ t("仅已配对设备可见") }}</h2>
             <p>
-              要添加新设备，请先在设置中关闭此选项。配对完成后可以重新开启。
+              {{
+                t(
+                  "要添加新设备，请先在设置中关闭此选项。配对完成后可以重新开启。",
+                )
+              }}
             </p>
             <button class="primary" @click="navigate('settings')">
-              前往设置
+              {{ t("前往设置") }}
             </button></template
           >
           <template v-else-if="sheet === 'add'">
             <Radio class="feature" />
-            <h2>添加设备</h2>
-            <p>在另一台电脑上打开 Rnc，并连接同一局域网。</p>
+            <h2>{{ t("添加设备") }}</h2>
+            <p>{{ t("在另一台电脑上打开 Rnc，并连接同一局域网。") }}</p>
             <div class="list">
               <button
                 v-for="p in nearby"
@@ -568,40 +673,50 @@ onMounted(() => {
                 @click="act('pair', { ID: p.ID })"
               >
                 <Device :kind="kind(p)" /><span class="grow">{{ p.Name }}</span
-                >配对
+                >{{ t("配对") }}
               </button>
-              <p v-if="!nearby.length" class="search">正在查找附近的设备…</p>
+              <p v-if="!nearby.length" class="search">
+                {{ t("正在查找附近的设备…") }}
+              </p>
             </div>
             <form @submit.prevent="act('add', { IP: ip })">
               <input
                 required
-                placeholder="手动输入对方 IP"
+                :placeholder="t('手动输入对方 IP')"
                 v-model="ip"
-              /><button :disabled="busy">查找</button>
+              /><button :disabled="busy">{{ t("查找") }}</button>
             </form>
-            <small>本机 IP · {{ state.ips?.join(" / ") || "未连接" }}</small>
+            <small
+              >{{ t("本机 IP") }} ·
+              {{ state.ips?.join(" / ") || t("未连接") }}</small
+            >
           </template>
           <template v-else-if="selected">
             <h2>{{ selected.Name }}</h2>
-            <small>{{ kinds[kind(selected)] }}</small>
+            <small>{{ t(kinds[kind(selected)]) }}</small>
             <template v-if="sheet === 'forget'"
-              ><p>解除配对后，这台设备发来的文件将被拒收。</p>
+              ><p>{{ t("解除配对后，这台设备发来的文件将被拒收。") }}</p>
               <div class="actions">
-                <button @click="sheet = 'device'">取消</button
-                ><button class="bad" @click="changeDevice('forget')">
-                  解除配对
+                <button @click="sheet = 'device'">
+                  {{ t("取消") }}</button><button
+                  class="bad"
+                  @click="changeDevice('forget')"
+                >
+                  {{ t("解除配对") }}
                 </button>
               </div></template
             >
             <div class="list" v-else>
               <button @click="pick(selected, true)">
-                <FolderPlus />发送文件夹</button
+                <FolderPlus />{{ t("发送文件夹") }}</button
               ><button
                 v-if="selected.OS !== state.me.OS"
                 @click="changeDevice('default')"
               >
-                <Check />设为右键发送的默认设备</button
-              ><button class="bad" @click="sheet = 'forget'">解除配对</button>
+                <Check />{{ t("设为右键发送的默认设备") }}</button
+              ><button class="bad" @click="sheet = 'forget'">
+                {{ t("解除配对") }}
+              </button>
             </div>
           </template>
         </div>

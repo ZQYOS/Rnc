@@ -90,7 +90,7 @@ func classicMenu(on bool) error {
 		return err
 	}
 	defer k.Close()
-	for name, value := range map[string]string{"": "发送到 Mac（Rnc）", "Icon": `"` + exe + `",0`, "MultiSelectModel": "Document"} {
+	for name, value := range map[string]string{"": textFor(systemEnglish(), "发送到 Mac（Rnc）", "Send to Mac (Rnc)"), "Icon": `"` + exe + `",0`, "MultiSelectModel": "Document"} {
 		if err = k.SetStringValue(name, value); err != nil {
 			return err
 		}
@@ -107,4 +107,8 @@ func hasModernMenu() bool {
 	var size uint32
 	code, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetCurrentPackageFullName").Call(uintptr(unsafe.Pointer(&size)), 0)
 	return code == 122
+}
+func defaultEnglish() bool {
+	lang, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage").Call()
+	return lang&0x3ff != 4
 }

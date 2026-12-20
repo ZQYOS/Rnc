@@ -24,7 +24,7 @@ class __declspec(uuid("F4E1CA61-EB90-441A-BFA7-2CE09DE63242")) Command final :
     public RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerCommand> {
 public:
     HRESULT STDMETHODCALLTYPE GetTitle(IShellItemArray*,LPWSTR* out) override {
-        return SHStrDupW(L"发送到 Mac（Rnc）",out);
+        return SHStrDupW(PRIMARYLANGID(GetUserDefaultUILanguage())==LANG_CHINESE ? L"发送到 Mac（Rnc）" : L"Send to Mac (Rnc)",out);
     }
     HRESULT STDMETHODCALLTYPE GetIcon(IShellItemArray*,LPWSTR* out) override {
         return SHStrDupW((executable()+L",0").c_str(),out);

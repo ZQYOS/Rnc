@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rnc · Windows 和 Mac 局域网文件互传</title>
+<meta name="description" content="Pair your Mac and PC once. Send files and folders with a keyboard shortcut, a right-click or drag and drop. Free and open source.">
+<meta property="og:title" content="Rnc · Select. Send. Done.">
+<meta property="og:description" content="Send files directly between Windows and macOS on your local network.">
+<meta property="og:image" content="https://zqyos.github.io/Rnc/banner.jpg">
+<meta property="og:url" content="https://zqyos.github.io/Rnc/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#10254d;background:#fafbfe}main,nav,footer{width:min(1080px,91%);margin:auto}nav,footer,.actions,.brand{display:flex;align-items:center;gap:20px}nav{height:76px}.brand{gap:7px;font-size:24px;font-weight:750;letter-spacing:-1px;margin-right:auto}a,button{color:inherit;text-decoration:none;font-weight:550}button{border:1px solid #cbd6e8;border-radius:50px;padding:6px 14px;font:inherit;font-size:14px;background:white;cursor:pointer}a:hover,button:hover{color:#0063d8}.brand img{width:44px}.banner{width:100%;display:block;border-radius:28px}h1{letter-spacing:-.035em;font-size:clamp(29px,4.4vw,54px);line-height:1.2;margin:0 0 16px}p,small{color:#516586;margin:0}.intro{text-align:center;padding:44px 0 60px}.intro p{max-width:700px;margin:auto;font-size:18px}.actions{justify-content:center;flex-wrap:wrap;margin:28px 0 15px;gap:12px}.actions a{padding:13px 24px;background:#0b62db;color:#fff;border-radius:14px}.actions a+a{background:#112951}.actions a:hover{filter:brightness(1.16)}small{display:block;font-size:13px}.guide{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:6%;padding:40px 0 60px;border-top:1px solid #dce3ef}figure{margin:0;min-width:0;position:relative}figure img{display:block;width:100%;border-radius:18px;box-shadow:0 16px 44px #17397215}figcaption{font-size:12px;color:#657797;text-align:center;margin-top:14px}h2{font-size:30px;margin:0 0 16px;letter-spacing:-.03em}ol{padding-left:22px}li{margin:0 0 14px;padding-left:6px}li::marker{color:#0b62db;font-weight:bold}.links a{color:#075ec8}footer{border-top:1px solid #dce3ef;padding:26px 0;font-size:14px;flex-wrap:wrap}footer small{margin-right:auto}#play{display:block;margin:12px auto}html[lang=en] [lang=zh-CN],html[lang=zh-CN] [lang=en]{display:none}
+@media(max-width:740px){.guide{display:flex;flex-direction:column;gap:24px;padding:28px 0}.intro{padding:30px 0}.intro p{font-size:16px}.actions a{width:100%}.banner{border-radius:16px}nav{height:64px;gap:10px}.brand{font-size:20px}footer{gap:12px}}
+</style>
+</head>
+<body>
+<nav><a class="brand" href="./"><img src="icon.png" alt="">Rnc</a><a href="https://github.com/ZQYOS/Rnc">GitHub ↗</a><button id="lang"><span lang="zh-CN">English</span><span lang="en">简体中文</span></button></nav>
+<main>
+<img class="banner" width="1280" style="height:auto" src="banner.jpg" alt="Rnc — Select. Send. Done.">
+<section class="intro">
+<h1 lang="zh-CN">文件从 PC 到 Mac，按一下就到。</h1><h1 lang="en">One shortcut between your Mac and PC.</h1>
+<p lang="zh-CN">在可信局域网内配对一次。选中文件或文件夹，按自定义快捷键，另一台电脑自动接收。无需账号，也不用上传云端。</p>
+<p lang="en">Pair once on a trusted network. Select files or folders and press your shortcut. The other computer saves them automatically. No account or cloud upload.</p>
+<div class="actions"><a href="https://github.com/ZQYOS/Rnc/releases/download/v0.5.0/Rnc-macOS-arm64.dmg">↓ macOS · Apple silicon</a><a href="https://github.com/ZQYOS/Rnc/releases/download/v0.5.0/Rnc-Setup-x64.exe">↓ Windows · x64</a></div>
+<small lang="zh-CN">v0.5.0 测试版 · Mac 本地签名，未公证 · Windows 未签名，需 WebView2</small>
+<small lang="en">v0.5.0 preview · macOS ad-hoc signed, not notarized · Windows unsigned, requires WebView2</small>
+</section>
+<section class="guide">
+<figure><img id="demo" src="still.png" alt="Rnc shortcut demo"><figcaption lang="zh-CN">交互演示 · 使用示例数据，非测速</figcaption><figcaption lang="en">Simulated transfer · Not a speed test</figcaption><button id="play"></button></figure>
+<div><h2 lang="zh-CN">第一次发送</h2><h2 lang="en">Your first transfer</h2>
+<ol lang="zh-CN"><li>在两台电脑上打开 Rnc。选择「添加设备」，核对两端的六位配对码，确认一致后分别接受。</li><li>把文件拖到设备上，或在「设置 → 快捷发送」中录制组合键并指定设备。</li><li>在访达或文件资源管理器选中文件，按下保存的快捷键。到对端的「接收文件夹」中查看。</li></ol>
+<ol lang="en"><li>Open Rnc on both computers. Choose Add device, compare the codes and confirm on both sides.</li><li>Drop files onto a device or record a shortcut and select a target in Settings → Quick send.</li><li>Press your shortcut in Finder or File Explorer. Open Received files on the other computer.</li></ol>
+<div class="links"><a href="https://github.com/ZQYOS/Rnc/releases/tag/v0.5.0"><span lang="zh-CN">版本说明与校验值</span><span lang="en">Release notes and checksums</span> ↗</a></div></div>
+</section></main>
+<footer><small>Rnc · MIT License</small><a href="https://github.com/ZQYOS/Rnc/issues">Feedback</a><a href="https://github.com/ZQYOS/Rnc">☆ Star on GitHub</a></footer>
+<script>
+const root=document.documentElement, demo=document.getElementById('demo'), play=document.getElementById('play')
+let en=!(localStorage.lang||navigator.language).startsWith('zh'), playing=!matchMedia('(prefers-reduced-motion:reduce)').matches
+function draw(){root.lang=en?'en':'zh-CN';document.title=en?'Rnc · Local file transfer for Mac and Windows':'Rnc · Windows 和 Mac 局域网文件互传';play.textContent=playing?(en?'Pause demo':'暂停演示'):(en?'Play demo':'播放演示');demo.src=playing?'demo.gif':'still.png'}
+document.getElementById('lang').onclick=()=>{en=!en;localStorage.lang=en?'en':'zh';draw()};play.onclick=()=>{playing=!playing;draw()};draw()
+</script>
+</body></html>

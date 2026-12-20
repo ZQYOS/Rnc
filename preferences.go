@@ -43,11 +43,12 @@ func (a *App) completed(id, name string, received bool) {
 	a.Lock()
 	sound, notify := a.cfg.Sound, received && a.cfg.Notify
 	sender := a.cfg.Friends[id].Name
+	en := englishFor(a.cfg.Language)
 	a.Unlock()
 	if sound || notify {
 		send := a.alert
 		if send == nil {
-			send = platformAlert
+			send = func(body string, s, n bool) { platformAlert(body, s, n, en) }
 		}
 		go send(sender+" · "+name, sound, notify)
 	}

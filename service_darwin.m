@@ -67,14 +67,14 @@ int requestAlerts(void) {
     dispatch_release(gate);
     return result == 0 && allowed;
 }
-void rncAlert(const char *text, int sound, int notify) {
+void rncAlert(const char *text, int sound, int notify,int english) {
     @autoreleasepool {
         NSString *body = [NSString stringWithUTF8String:text];
         dispatch_async(dispatch_get_main_queue(), ^{
             if (sound) [[NSSound soundNamed:@"Glass"] play];
             if (!notify) return;
             UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
-            content.title = @"文件接收完成";
+            content.title = english ? @"File received" : @"文件接收完成";
             content.body = body;
             content.sound = nil;
             UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:NSUUID.UUID.UUIDString content:content trigger:nil];
@@ -96,10 +96,10 @@ static BOOL finderActive(void) {
 static OSStatus rncKey(EventHandlerCallRef next,EventRef event,void *unused){
     EventHotKeyID key;
     if(GetEventParameter(event,kEventParamDirectObject,typeEventHotKeyID,NULL,sizeof(key),NULL,&key)!=noErr || key.signature!='RNCK') return eventNotHandledErr;
-    if (finderActive()) triggered=YES;
+    if(finderActive())triggered=YES;
     return noErr;
 }
-int rncPoll(int key){
+int rncPoll(int key,int flags){
     __block int result=0;
     dispatch_sync(dispatch_get_main_queue(),^{
         static EventHandlerRef handler;
@@ -107,14 +107,15 @@ int rncPoll(int key){
             EventTypeSpec type={kEventClassKeyboard,kEventHotKeyPressed};
             if(InstallApplicationEventHandler(rncKey,1,&type,NULL,&handler)!=noErr){result=-1;return;}
         }
-        int want=finderActive()?key:-1;
+        int want=finderActive() && key>=0 ? (key|(flags<<8)):-1;
+        UInt32 modifiers=((flags&1)?optionKey:0)|((flags&2)?controlKey:0)|((flags&4)?shiftKey:0)|((flags&8)?cmdKey:0);
         if(want!=activeKey){
             triggered=NO;
             if(shortcut){UnregisterEventHotKey(shortcut);shortcut=NULL;}
             activeKey=-1;
             if(want>=0){
                 EventHotKeyID id={'RNCK',1};
-                if(RegisterEventHotKey(want,controlKey,id,GetApplicationEventTarget(),0,&shortcut)!=noErr){result=-1;return;}
+                if(RegisterEventHotKey(key,modifiers,id,GetApplicationEventTarget(),0,&shortcut)!=noErr){result=-1;return;}
                 activeKey=want;
             }
         }
@@ -134,4 +135,8 @@ void rncDock(void){
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
         [NSApp activateIgnoringOtherApps:YES];
     });
+}
+
+int englishUI(void){
+    @autoreleasepool { return ![NSLocale.preferredLanguages.firstObject hasPrefix:@"zh"]; }
 }

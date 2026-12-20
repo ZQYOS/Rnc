@@ -7,7 +7,8 @@ package main
 void registerRnc(void);
 void rncDock(void);
 int requestAlerts(void);
-void rncAlert(const char *, int, int);
+int englishUI(void);
+void rncAlert(const char *, int, int,int);
 */
 import "C"
 import (
@@ -59,7 +60,7 @@ func allowNotifications() error {
 	}
 	return nil
 }
-func platformAlert(body string, sound, notify bool) {
+func platformAlert(body string, sound, notify, en bool) {
 	text := C.CString(body)
 	defer C.free(unsafe.Pointer(text))
 	var s, n C.int
@@ -69,9 +70,14 @@ func platformAlert(body string, sound, notify bool) {
 	if notify {
 		n = 1
 	}
-	C.rncAlert(text, s, n)
+	var language C.int
+	if en {
+		language = 1
+	}
+	C.rncAlert(text, s, n, language)
 }
 func prepareWindow()         { C.rncDock() }
 func classicMenu(bool) error { return errors.New("仅 Windows 支持此菜单") }
 func classicEnabled() bool   { return false }
 func hasModernMenu() bool    { return false }
+func defaultEnglish() bool   { return C.englishUI() != 0 }

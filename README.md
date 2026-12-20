@@ -1,14 +1,20 @@
-<p align="center"><img src="frontend/swallow.png" width="88" alt="Rnc"></p>
+[![Rnc · Select. Send. Done.](website/banner.jpg)](https://zqyos.github.io/Rnc/)
 
 # Rnc
 
-[English](README.en.md) · [下载测试版](https://github.com/ZQYOS/Rnc/releases) · [第三方许可](THIRD_PARTY_NOTICES.txt)
+[![Build](https://github.com/ZQYOS/Rnc/actions/workflows/build.yml/badge.svg)](https://github.com/ZQYOS/Rnc/actions/workflows/build.yml) [![Release](https://img.shields.io/github/v/release/ZQYOS/Rnc?include_prereleases)](https://github.com/ZQYOS/Rnc/releases) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[English](README.en.md) · [下载测试版](https://github.com/ZQYOS/Rnc/releases) · [第三方许可](THIRD_PARTY_NOTICES.txt) · [Website](https://zqyos.github.io/Rnc/) · [Issues](https://github.com/ZQYOS/Rnc/issues)
 
 在同一局域网内从访达或 Windows 文件资源管理器发送文件和文件夹。配对后静默接收。Go 独立实现，参考 LocalSend 的交互方式，协议不互通。无需账号、云端或剪贴板权限。
 
-![Rnc 设备主页，使用示例设备](docs/devices.png)
+**v0.5.0 Beta** · [macOS · Apple silicon](https://github.com/ZQYOS/Rnc/releases/download/v0.5.0/Rnc-macOS-arm64.dmg) · [Windows · x64](https://github.com/ZQYOS/Rnc/releases/download/v0.5.0/Rnc-Setup-x64.exe) · [SHA256](https://github.com/ZQYOS/Rnc/releases/download/v0.5.0/SHA256SUMS)
 
-> 当前为测试版，建议在可信局域网内使用。Windows 版已在真机上测试，未发现明显问题。Windows 安装包未签名，macOS 版使用本地签名，未公证。
+![Rnc · Ctrl+Shift+J](website/demo.gif)
+
+示例中按 Ctrl+Shift+J 发送选中的文件。设备和传输进度为模拟数据。
+
+> 当前为测试版，建议在可信局域网内使用。此前版本已做 Windows 真机测试，v0.5.0 的新快捷键仍待真机验证。Windows 安装包未签名，macOS 版使用本地签名，未公证。
 
 ## 首次使用
 
@@ -20,9 +26,10 @@
 
 ## 日常发送
 
+- 界面默认跟随系统，可在「设置 → 语言」切换简体中文和 English。
 - Mac 多选文件或文件夹，右键 → 服务 → 发送到 Windows（Rnc）。如未显示，启动 Rnc 后在系统设置的键盘快捷键 → 服务中检查该项。
 - Windows 选中文件或文件夹，右键 → 发送到 Mac（Rnc）。在设置中可开关经典菜单项。Windows 11 的普通 EXE 版需先点「显示更多选项」。多选时也可通过「发送到 → Mac (Rnc)」发送。Windows 11 新式菜单需要另行生成带身份的 MSIX，见下文。
-- 快捷发送默认关闭。在设置中开启「发送选中的文件」，选 Ctrl + 字母（默认 J）和已配对目标，点右上角「保存」。访达或资源管理器在前台时按此键，直接发送当前选择，不做二次确认。请避免使用 Ctrl+C 等常用组合。解除配对会清除绑定。快捷键目标独立于右键默认设备。Mac 第一次使用可能询问自动化访问访达的权限，Windows 无法区分多标签视图时请用独立窗口。
+- 快捷发送默认关闭。在设置中开启「发送选中的文件」，点击快捷键区域，按下想用的组合键（如 Ctrl+Shift+J，默认 Ctrl+J，Esc 取消录入），选择已配对目标，点右上角「保存」。访达或资源管理器在前台时按此键，直接发送当前选择，不做二次确认。请避免使用 Ctrl+C 等常用组合。解除配对会清除绑定。快捷键目标独立于右键默认设备。Mac 第一次使用可能询问自动化访问访达的权限，Windows 无法区分多标签视图时请用独立窗口。
 - 在「本机类型」可指定 Mac mini、MacBook、iMac、Mac Studio、Mac Pro 或 Windows 台式机、笔记本。默认尝试自动识别，机型类别会发给对端，不发送硬件序列号。
 - 只有一台对端时自动选择。多台对端可在设备旁的「…」中指定右键发送的默认设备。
 - 管理窗口内点按设备选择文件，或将文件与文件夹拖到设备图标上。点「…」还能选择文件夹、解除配对。

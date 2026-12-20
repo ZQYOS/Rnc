@@ -2,7 +2,7 @@ package main
 
 /*
 #cgo LDFLAGS: -framework Carbon
-int rncPoll(int);
+int rncPoll(int,int);
 */
 import "C"
 import (
@@ -26,12 +26,21 @@ func detectDevice() string {
 }
 func pollShortcut(key string) (bool, error) {
 	k := -1
-	if key != "" {
-		k = []int{0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7, 16, 6}[key[0]-'A']
+	c, e := parseCombination(key, "darwin")
+	if e != nil {
+		return false, e
 	}
-	n := C.rncPoll(C.int(k))
+	switch {
+	case c.key >= 112:
+		k = []int{122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111}[c.key-112]
+	case c.key >= 65:
+		k = []int{0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7, 16, 6}[c.key-65]
+	case c.key >= 48:
+		k = []int{29, 18, 19, 20, 21, 23, 22, 26, 28, 25}[c.key-48]
+	}
+	n := C.rncPoll(C.int(k), C.int(c.mods))
 	if n < 0 {
-		return false, fmt.Errorf("快捷键注册失败，请换一个字母")
+		return false, fmt.Errorf("快捷键已被占用或无法注册，请更换组合")
 	}
 	return n == 1, nil
 }

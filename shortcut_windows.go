@@ -49,14 +49,19 @@ func pollShortcut(key string) (bool, error) {
 		key = ""
 	}
 	if registered != key {
+		explorer = 0
 		if registered != "" {
 			user32.NewProc("UnregisterHotKey").Call(0, 123)
 		}
 		registered = ""
 		if key != "" {
-			ok, _, _ := user32.NewProc("RegisterHotKey").Call(0, 123, 0x4002, uintptr(key[0]))
+			c, err := parseCombination(key, "windows")
+			if err != nil {
+				return false, err
+			}
+			ok, _, _ := user32.NewProc("RegisterHotKey").Call(0, 123, uintptr(0x4000|c.mods), uintptr(c.key))
 			if ok == 0 {
-				return false, fmt.Errorf("快捷键注册失败，请换一个字母")
+				return false, fmt.Errorf("快捷键已被占用或无法注册，请更换组合")
 			}
 			registered = key
 		}

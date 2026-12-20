@@ -35,6 +35,7 @@ type Pending struct {
 	Until int64
 }
 type Config struct {
+	Language                   string
 	Kind, Shortcut, ShortcutID string
 	Sound, Notify, Private     bool
 	Name, Inbox                string

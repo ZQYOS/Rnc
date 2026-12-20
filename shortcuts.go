@@ -37,8 +37,8 @@ func (a *App) validateShortcut(x Action) error {
 		return fmt.Errorf("设备类型不匹配")
 	}
 	if x.Code != "" {
-		if len(x.Code) != 1 || x.Code[0] < 'A' || x.Code[0] > 'Z' {
-			return fmt.Errorf("请使用 Ctrl 加一个字母")
+		if _, err := parseCombination(x.Code, runtime.GOOS); err != nil {
+			return err
 		}
 		if _, ok := a.cfg.Friends[x.ID]; !ok {
 			return fmt.Errorf("请选择已配对设备")
@@ -55,16 +55,19 @@ func (a *App) shortcutLoop() {
 		a.Lock()
 		key, id := a.cfg.Shortcut, a.cfg.ShortcutID
 		a.Unlock()
-		if key != "" && (len(key) != 1 || key[0] < 65 || key[0] > 90) {
+		if _, err := parseCombination(key, runtime.GOOS); err != nil {
 			key = ""
 		}
 		if key == "" && last == "" {
 			continue
 		}
 		pressed, err := pollShortcut(key)
+		previous := last
 		last = key
 		a.Lock()
-		a.shortcutError = ""
+		if key == "" || pressed || key != previous {
+			a.shortcutError = ""
+		}
 		if err != nil {
 			a.shortcutError = err.Error()
 		}

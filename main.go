@@ -38,6 +38,9 @@ type Action struct {
 }
 
 func (a *App) action(x Action) error {
+	if x.Op == "language" {
+		return a.setLanguage(x.Code)
+	}
 	if x.Op == "classic" {
 		return classicMenu(x.On)
 	}
@@ -90,6 +93,7 @@ func (a *App) action(x Action) error {
 		if x.Code == "" {
 			x.ID = ""
 		}
+
 		a.cfg.Shortcut = x.Code
 		a.cfg.ShortcutID = x.ID
 		a.cfg.Kind = x.Kind
@@ -182,7 +186,7 @@ func (a *App) ui(w http.ResponseWriter, r *http.Request) {
 		a.Lock()
 		defer a.Unlock()
 		_, err := os.Stat(launchPath())
-		json.NewEncoder(w).Encode(map[string]any{"me": me, "kind": a.cfg.Kind, "shortcut": a.cfg.Shortcut, "shortcutID": a.cfg.ShortcutID, "shortcutError": a.shortcutError, "modern": hasModernMenu(), "classic": classicEnabled(), "started": a.started, "verified": a.verified, "ips": localIPs(), "preferred": a.cfg.Default, "friends": a.cfg.Friends, "near": a.near, "pending": a.pending, "history": a.events, "inbox": a.cfg.Inbox, "sound": a.cfg.Sound, "notify": a.cfg.Notify, "private": a.cfg.Private, "startup": err == nil, "now": time.Now().Unix()})
+		json.NewEncoder(w).Encode(map[string]any{"language": a.cfg.Language, "english": englishFor(a.cfg.Language), "me": me, "kind": a.cfg.Kind, "shortcut": a.cfg.Shortcut, "shortcutID": a.cfg.ShortcutID, "shortcutError": a.shortcutError, "modern": hasModernMenu(), "classic": classicEnabled(), "started": a.started, "verified": a.verified, "ips": localIPs(), "preferred": a.cfg.Default, "friends": a.cfg.Friends, "near": a.near, "pending": a.pending, "history": a.events, "inbox": a.cfg.Inbox, "sound": a.cfg.Sound, "notify": a.cfg.Notify, "private": a.cfg.Private, "startup": err == nil, "now": time.Now().Unix()})
 		return
 	}
 	if e := a.action(x); e != nil {
@@ -306,6 +310,7 @@ func main() {
 	}
 	systray.Run(func() {
 		go a.shortcutLoop()
+
 		if runtime.GOOS == "darwin" {
 			systray.SetIcon(smallIcon)
 		}
@@ -313,7 +318,10 @@ func main() {
 		if runtime.GOOS == "windows" {
 			systray.SetIcon(icon)
 		}
-		systray.SetTooltip("Rnc · 局域网传输")
+		a.Lock()
+		en := englishFor(a.cfg.Language)
+		a.Unlock()
+		systray.SetTooltip("Rnc")
 		menu := func(m systray.IMenu) {
 			if m != nil {
 				m.ShowMenu()
@@ -322,23 +330,33 @@ func main() {
 		systray.SetOnClick(menu)
 		systray.SetOnRClick(menu)
 		systray.CreateMenu()
-		status := systray.AddMenuItem("设备与传输", "")
+		status := systray.AddMenuItem(textFor(en, "设备与传输", "Devices & transfers"), "")
 		status.Click(func() { show() })
+		inbox := systray.AddMenuItem(textFor(en, "打开接收目录", "Open received files"), "")
+		inbox.Click(func() { a.action(Action{Op: "open"}) })
+		quit := systray.AddMenuItem(textFor(en, "退出 Rnc", "Quit Rnc"), "")
+		quit.Click(systray.Quit)
 		go func() {
 			last := ""
 			for range time.Tick(time.Second) {
-				title := "设备与传输"
 				a.Lock()
+				current := englishFor(a.cfg.Language)
+				title := textFor(current, "设备与传输", "Devices & transfers")
 				for i, v := range a.events {
 					if i == 0 && strings.HasPrefix(v.Status, "失败") {
-						title = "传输失败 · 查看记录"
+						title = textFor(current, "传输失败 · 查看记录", "Transfer failed · View history")
 					}
 					if v.Status == "传输中" {
-						title = fmt.Sprintf("传输中 · %.0f%%", 100*float64(v.Done)/float64(max(1, v.Total)))
+						title = fmt.Sprintf(textFor(current, "传输中 · %.0f%%", "Transferring · %.0f%%"), 100*float64(v.Done)/float64(max(1, v.Total)))
 						break
 					}
 				}
 				a.Unlock()
+				if current != en {
+					en = current
+					inbox.SetTitle(textFor(en, "打开接收目录", "Open received files"))
+					quit.SetTitle(textFor(en, "退出 Rnc", "Quit Rnc"))
+				}
 				if title != last {
 					status.SetTitle(title)
 					systray.SetTooltip("Rnc · " + title)
@@ -346,8 +364,7 @@ func main() {
 				}
 			}
 		}()
-		systray.AddMenuItem("打开接收目录", "").Click(func() { a.action(Action{Op: "open"}) })
-		systray.AddMenuItem("退出 Rnc", "").Click(systray.Quit)
+
 		if !bg && len(paths) == 0 {
 			go show()
 		}

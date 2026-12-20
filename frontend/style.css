@@ -678,3 +678,33 @@ strong {
 .prefs-actions button {
   padding: 6px 16px;
 }
+.keyrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+}
+.keyrow span {
+  margin-right: auto;
+}
+.keyrow button {
+  width: auto;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: var(--blue);
+}
+.keyrow .recorder {
+  font-weight: 550;
+  background: var(--wash);
+  color: var(--fg);
+}
+.recorder.recording {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+html[lang="en"] .prefs label input:not(.toggle) {
+  width: 54%;
+}
+html[lang="en"] .back {
+  left: 78px;
+}

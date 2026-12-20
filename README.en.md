@@ -1,23 +1,31 @@
-<p align="center"><img src="frontend/swallow.png" width="88" alt="Rnc"></p>
+[![Rnc · Select. Send. Done.](website/banner.jpg)](https://zqyos.github.io/Rnc/)
 
 # Rnc
 
-[中文](README.md) · [Test builds](https://github.com/ZQYOS/Rnc/releases) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
+[![Build](https://github.com/ZQYOS/Rnc/actions/workflows/build.yml/badge.svg)](https://github.com/ZQYOS/Rnc/actions/workflows/build.yml) [![Release](https://img.shields.io/github/v/release/ZQYOS/Rnc?include_prereleases)](https://github.com/ZQYOS/Rnc/releases) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[中文](README.md) · [Test builds](https://github.com/ZQYOS/Rnc/releases) · [Third-party notices](THIRD_PARTY_NOTICES.txt) · [Website](https://zqyos.github.io/Rnc/) · [Issues](https://github.com/ZQYOS/Rnc/issues)
 
 Send files and folders directly between macOS and Windows on a trusted local network. Pair once, then use Finder, File Explorer, drag and drop or a keyboard shortcut. No account or cloud service is required. Rnc has its own protocol and cannot exchange files with LocalSend.
 
-![Device screen with sample devices](docs/devices.png)
+**v0.5.0 Beta** · [macOS · Apple silicon](https://github.com/ZQYOS/Rnc/releases/download/v0.5.0/Rnc-macOS-arm64.dmg) · [Windows · x64](https://github.com/ZQYOS/Rnc/releases/download/v0.5.0/Rnc-Setup-x64.exe) · [SHA256](https://github.com/ZQYOS/Rnc/releases/download/v0.5.0/SHA256SUMS)
+
+![Rnc · Ctrl+Shift+J](website/demo.gif)
+
+Simulated transfer using sample devices. Timing is illustrative.
 
 ## First transfer
 
 1. **Apple silicon** — Open the DMG and drag Rnc into Applications. The app is signed locally and has not been notarized. You can build it from source below.
-2. **Windows x64** — Run Rnc-Setup-x64.exe. The installer adds a Send To shortcut and offers a classic context menu command. WebView2 is required. The Windows build was tested on a physical PC with no apparent issues. The installer is unsigned.
+2. **Windows x64** — Run Rnc-Setup-x64.exe. The installer adds a Send To shortcut and offers a classic context menu command. WebView2 is required. Earlier builds were tested on Windows. The new v0.5.0 shortcuts still need testing on a physical PC. The installer is unsigned.
 3. Open the Rnc window on each computer, select Add Device on one, and compare both six-digit codes before accepting on each computer. If discovery fails, use the other computer’s private IPv4 address.
 4. Drop a file on the paired device. The recipient saves it automatically to Downloads/Rnc. Conflicting names get numeric suffixes. Closing the window keeps the tray process running.
 
-The interface is currently in Chinese. In Finder use Services → 发送到 Windows（Rnc）. In Explorer use Send to → Mac (Rnc), or select 发送到 Mac（Rnc） in the classic menu. On Windows 11 this can require Show more options. The optional modern menu extension in packaging/win11 requires a separate signed MSIX build and has not been tested on Windows.
+The interface follows your system language. Choose English or 简体中文 in Settings → Language. In Finder use Services → Send to Windows (Rnc). In Explorer use Send to → Mac (Rnc), or select Send to Mac (Rnc) in the classic menu. On Windows 11 this can require Show more options. The optional modern menu extension in packaging/win11 requires a separate signed MSIX build and has not been tested on Windows.
 
-Under 设置 → 快捷发送, enable the shortcut, choose a letter and a paired device, then save. Ctrl+J is the suggested combination. It sends the current selection without confirmation when Finder or Explorer is in front. macOS may request automation access to Finder.
+In Settings → Quick send, enable **Send selected files**, click the shortcut field and press a combination such as Ctrl+Shift+J. Escape cancels recording. Choose a paired device and save. The default is Ctrl+J. With Finder or Explorer in front, pressing the shortcut sends the selection immediately. Avoid shortcuts used by other apps. macOS may ask for Finder automation access.
+
+![Quick send settings](docs/settings-en.png)
 
 ## Privacy and limits
 

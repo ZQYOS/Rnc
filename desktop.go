@@ -96,15 +96,15 @@ func (d *Desktop) Call(x Action) (string, error) {
 
 var localTransport = &http.Transport{}
 
-func (d *Desktop) Pick(folder bool) ([]string, error) {
+func (d *Desktop) Pick(folder, en bool) ([]string, error) {
 	if folder {
-		p, err := wr.OpenDirectoryDialog(d.ctx, wr.OpenDialogOptions{Title: "选择文件夹", CanCreateDirectories: true})
+		p, err := wr.OpenDirectoryDialog(d.ctx, wr.OpenDialogOptions{Title: textFor(en, "选择文件夹", "Choose folder"), CanCreateDirectories: true})
 		if p == "" {
 			return nil, err
 		}
 		return []string{p}, err
 	}
-	return wr.OpenMultipleFilesDialog(d.ctx, wr.OpenDialogOptions{Title: "选择要发送的文件"})
+	return wr.OpenMultipleFilesDialog(d.ctx, wr.OpenDialogOptions{Title: textFor(en, "选择要发送的文件", "Choose files to send")})
 }
 func desktop(token string) error {
 	d := &Desktop{token: token}
