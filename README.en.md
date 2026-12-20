@@ -8,7 +8,7 @@
 
 Send files and folders directly between macOS and Windows on a trusted local network. Pair once, then use Finder, File Explorer, drag and drop or a keyboard shortcut. No account or cloud service is required. Rnc has its own protocol and cannot exchange files with LocalSend.
 
-**v0.5.2 Beta** · [macOS · Apple silicon](https://github.com/ZQYOS/Rnc/releases/download/v0.5.2/Rnc-macOS-arm64.dmg) · [Windows · x64](https://github.com/ZQYOS/Rnc/releases/download/v0.5.2/Rnc-Setup-x64.exe) · [SHA256](https://github.com/ZQYOS/Rnc/releases/download/v0.5.2/SHA256SUMS)
+**v0.5.3 Beta** · [macOS · Apple silicon](https://github.com/ZQYOS/Rnc/releases/download/v0.5.3/Rnc-macOS-arm64.dmg) · [Windows · x64](https://github.com/ZQYOS/Rnc/releases/download/v0.5.3/Rnc-Setup-x64.exe) · [SHA256](https://github.com/ZQYOS/Rnc/releases/download/v0.5.3/SHA256SUMS)
 
 ![Rnc · Ctrl+Shift+J](website/demo.gif)
 
@@ -17,7 +17,7 @@ Simulated transfer using sample devices. Timing is illustrative.
 ## First transfer
 
 1. **Apple silicon** — Open the DMG and drag Rnc into Applications. The app is signed locally and has not been notarized. You can build it from source below.
-2. **Windows x64** — Run Rnc-Setup-x64.exe. The installer adds a Send To shortcut and offers a classic context menu command. WebView2 is required. Earlier builds were tested on Windows. The new v0.5.2 shortcuts still need testing on a physical PC. The installer is unsigned.
+2. **Windows x64** — Run Rnc-Setup-x64.exe. The installer adds a Send To shortcut and offers a classic context menu command. WebView2 is required. Earlier builds were tested on Windows. The new v0.5.3 shortcuts still need testing on a physical PC. The installer is unsigned.
 3. Open the Rnc window on each computer, select Add Device on one, and compare both six-digit codes before accepting on each computer. If discovery fails, use the other computer’s private IPv4 address.
 4. Drop a file on the paired device. The recipient saves it automatically to Downloads/Rnc. Conflicting names get numeric suffixes. Closing the window keeps the tray process running.
 

@@ -67,12 +67,37 @@ func shortcutPaths(hit shortcutHit, selection, picker func() ([]string, error)) 
 	return picker()
 }
 
+type shortcutSave struct {
+	action Action
+	done   chan error
+}
+
+func (a *App) restoreShortcut(old string, register func(string) (shortcutHit, error)) {
+	a.shortcutError = ""
+	if _, err := register(old); err != nil {
+		a.shortcutError = err.Error()
+	}
+}
+
 func (a *App) shortcutLoop() {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	var last string
 	busy := make(chan struct{}, 1)
-	for range time.Tick(100 * time.Millisecond) {
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		// RegisterHotKey and PeekMessage must use the same Windows thread.
+		select {
+		case req := <-a.shortcutSaves:
+			err := a.applyAction(req.action, pollShortcut)
+			if err == nil {
+				last = req.action.Code
+			}
+			req.done <- err
+			continue
+		case <-ticker.C:
+		}
 		a.Lock()
 		key, id := a.cfg.Shortcut, a.cfg.ShortcutID
 		peer, paired := a.cfg.Friends[id]

@@ -8,13 +8,13 @@
 
 在同一局域网内从访达或 Windows 文件资源管理器发送文件和文件夹。配对后静默接收。Go 独立实现，参考 LocalSend 的交互方式，协议不互通。无需账号、云端或剪贴板权限。
 
-**v0.5.2 Beta** · [macOS · Apple silicon](https://github.com/ZQYOS/Rnc/releases/download/v0.5.2/Rnc-macOS-arm64.dmg) · [Windows · x64](https://github.com/ZQYOS/Rnc/releases/download/v0.5.2/Rnc-Setup-x64.exe) · [SHA256](https://github.com/ZQYOS/Rnc/releases/download/v0.5.2/SHA256SUMS)
+**v0.5.3 Beta** · [macOS · Apple silicon](https://github.com/ZQYOS/Rnc/releases/download/v0.5.3/Rnc-macOS-arm64.dmg) · [Windows · x64](https://github.com/ZQYOS/Rnc/releases/download/v0.5.3/Rnc-Setup-x64.exe) · [SHA256](https://github.com/ZQYOS/Rnc/releases/download/v0.5.3/SHA256SUMS)
 
 ![Rnc · Ctrl+Shift+J](website/demo.gif)
 
 示例中按 Ctrl+Shift+J 发送选中的文件。设备和传输进度为模拟数据。
 
-> 当前为测试版，建议在可信局域网内使用。此前版本已做 Windows 真机测试，v0.5.2 的新快捷键仍待真机验证。Windows 安装包未签名，macOS 版使用本地签名，未公证。
+> 当前为测试版，建议在可信局域网内使用。此前版本已做 Windows 真机测试，v0.5.3 的新快捷键仍待真机验证。Windows 安装包未签名，macOS 版使用本地签名，未公证。
 
 ## 首次使用
 

@@ -39,6 +39,19 @@ type Action struct {
 }
 
 func (a *App) action(x Action) error {
+	if x.Op == "settings" && a.shortcutSaves != nil {
+		req := shortcutSave{x, make(chan error, 1)}
+		select {
+		case a.shortcutSaves <- req:
+			return <-req.done
+		case <-time.After(4 * time.Second):
+			return fmt.Errorf("快捷键服务无响应，请重试")
+		}
+	}
+	return a.applyAction(x, nil)
+}
+
+func (a *App) applyAction(x Action, register func(string) (shortcutHit, error)) error {
 	if x.Op == "language" {
 		return a.setLanguage(x.Code)
 	}
@@ -96,7 +109,20 @@ func (a *App) action(x Action) error {
 		if e := os.MkdirAll(x.Inbox, 0700); e != nil {
 			return e
 		}
+		if x.Code == "" && x.DraftShortcut != "" {
+			if _, err := parseCombination(x.DraftShortcut, runtime.GOOS); err != nil {
+				return err
+			}
+		}
 		old := a.cfg
+		if register != nil {
+			a.recordUntil = time.Time{}
+			if _, err := register(x.Code); err != nil {
+				a.restoreShortcut(old.Shortcut, register)
+				return err
+			}
+			a.shortcutError = ""
+		}
 		if x.Code == "" {
 			x.ID = ""
 		}
@@ -104,9 +130,7 @@ func (a *App) action(x Action) error {
 		if x.Code != "" {
 			a.cfg.DraftShortcut = x.Code
 		} else if x.DraftShortcut != "" {
-			if _, err := parseCombination(x.DraftShortcut, runtime.GOOS); err != nil {
-				return err
-			}
+
 			a.cfg.DraftShortcut = x.DraftShortcut
 		}
 		a.cfg.Shortcut = x.Code
@@ -116,6 +140,9 @@ func (a *App) action(x Action) error {
 		a.cfg.Inbox = filepath.Clean(x.Inbox)
 		if err := a.persist(); err != nil {
 			a.cfg = old
+			if register != nil {
+				a.restoreShortcut(old.Shortcut, register)
+			}
 			return err
 		}
 		return nil
@@ -302,6 +329,9 @@ func main() {
 		log.Fatal(e)
 	}
 	defer os.Remove(tokenPath)
+	if !head {
+		a.shortcutSaves = make(chan shortcutSave)
+	}
 	go func() { log.Print(a.network().ServeTLS(lan, "", "")) }()
 	if !isolated {
 		go a.discover()

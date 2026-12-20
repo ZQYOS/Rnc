@@ -3,6 +3,11 @@ export const english = ref(!navigator.language.startsWith("zh"));
 const en: Record<string, string> = {
   系统默认: "System default",
   无法打开文件选择框: "Could not open the file picker.",
+  "快捷键服务无响应，请重试": "Shortcut service unavailable. Try again.",
+  全局快捷键已启用: "Global shortcut enabled",
+  "设置已保存，全局快捷键已关闭": "Settings saved. Global shortcut is off.",
+  "快捷键已关闭。开启上方开关并保存后才能使用。":
+    "Shortcut is off. Turn on the switch above and save to activate it.",
   语言: "Language",
   设备: "Devices",
   设置: "Settings",

@@ -68,3 +68,39 @@ func TestShortcutSettings(t *testing.T) {
 		t.Fatal("shortcut still bound", err)
 	}
 }
+
+func TestShortcutConflictRollback(t *testing.T) {
+	a, _ := device(t)
+	_, peer := device(t)
+	a.cfg.Friends[peer.ID] = peer
+	x := Action{Op: "settings", Name: "test", Inbox: t.TempDir(), Code: "Ctrl+Alt+J", ID: peer.ID}
+	active := ""
+	register := func(key string) (shortcutHit, error) {
+		active = ""
+		if key == "Ctrl+Alt+K" {
+			return 0, os.ErrExist
+		}
+		active = key
+		return 0, nil
+	}
+	if err := a.applyAction(x, register); err != nil {
+		t.Fatal(err)
+	}
+	old := x.Code
+	x.Code = "Ctrl+Alt+K"
+	if err := a.applyAction(x, register); err != os.ErrExist {
+		t.Fatal(err)
+	}
+	restored, err := load(a.dir)
+	if err != nil || active != old || a.cfg.Shortcut != old || restored.cfg.Shortcut != old {
+		t.Fatal("conflict changed binding", err, active)
+	}
+	x.Code = "Ctrl+Shift+9"
+	if err := a.applyAction(x, register); err != nil || active != x.Code {
+		t.Fatal(err, active)
+	}
+	x.Code = ""
+	if err := a.applyAction(x, register); err != nil || active != "" {
+		t.Fatal(err, active)
+	}
+}

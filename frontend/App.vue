@@ -303,6 +303,8 @@ async function confirmPair(ok: boolean) {
   if (await act(ok ? "accept" : "cancel", { ID: p.ID, Code: p.Code }))
     sheet.value = "";
 }
+const shortcutFailure = ref("");
+watch([letter, enabled, page], () => (shortcutFailure.value = ""));
 async function awaitSave() {
   if (enabled.value && !target.value) {
     warn("请先选择已配对设备");
@@ -317,8 +319,14 @@ async function awaitSave() {
       DraftShortcut: letter.value,
       ID: enabled.value ? target.value : "",
     })
-  )
+  ) {
     navigate("home");
+    warn(
+      enabled.value
+        ? t("全局快捷键已启用") + " · " + letter.value
+        : t("设置已保存，全局快捷键已关闭"),
+    );
+  } else if (enabled.value && !busy.value) shortcutFailure.value = error.value;
 }
 async function changeDevice(op: string) {
   if (await act(op, { ID: selected.value!.ID })) sheet.value = "";
@@ -584,6 +592,9 @@ onMounted(() => {
           >
         </div>
         <p v-if="!peers.length">{{ t("请先配对一台设备。") }}</p>
+        <p v-else-if="!enabled">
+          {{ t("快捷键已关闭。开启上方开关并保存后才能使用。") }}
+        </p>
         <p v-else-if="enabled">
           {{
             english
@@ -596,7 +607,15 @@ onMounted(() => {
             >{{ t("全局快捷键可能覆盖其他应用的快捷键。") }}</span
           >
         </p>
-        <p v-if="state.shortcutError" class="bad">
+        <p role="alert" v-if="shortcutFailure" class="bad">
+          {{ letter }} · {{ shortcutFailure }}
+        </p>
+        <p
+          v-else-if="
+            state.shortcutError && enabled && letter === state.shortcut
+          "
+          class="bad"
+        >
           {{ message(state.shortcutError) }}
         </p>
         <h3>{{ t("文件与通知") }}</h3>
@@ -627,7 +646,7 @@ onMounted(() => {
         <p>
           {{ t("发送和接收成功时可播放提示音。仅在收到文件时发送系统通知。") }}
         </p>
-        <small>Rnc 0.5.2 · {{ state.ips?.join(" / ") }}</small>
+        <small>Rnc 0.5.3 · {{ state.ips?.join(" / ") }}</small>
       </section>
       <section v-else key="history" class="panel">
         <div v-if="!state.history?.length" class="empty">

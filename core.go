@@ -50,6 +50,7 @@ type Event struct {
 	Done, Total         int64
 }
 type App struct {
+	shortcutSaves chan shortcutSave
 	shortcutError string
 	recordUntil   time.Time
 	alert         func(string, bool, bool)
