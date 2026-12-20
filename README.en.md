@@ -47,6 +47,12 @@ GOOS=windows GOARCH=amd64 go vet ./...
 
 Build the frontend before invoking Go directly. Outputs are written to dist. The macOS app targets the build machine’s architecture. The Windows installer targets x64.
 
+## Using Rnc alongside Oink
+
+[Oink](https://github.com/oinkvm/oink) lets you share a keyboard, mouse and clipboard between a Mac and a Windows PC. You can also drag files between the two computers.
+
+Already selected a folder in Finder or File Explorer? Right-click to send it with Rnc. If you often send files to the same computer, bind a shortcut to that device and press it to send your selection. The apps work independently, so pair your computers in Rnc separately.
+
 ## License
 
 [MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
