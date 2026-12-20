@@ -541,15 +541,11 @@ onMounted(() => {
         <p v-else-if="enabled">
           {{
             english
-              ? "In " +
-                (state.me.OS === "darwin" ? "Finder" : "File Explorer") +
-                ", select files and press the saved shortcut to send immediately."
-              : "仅在" +
-                (state.me.OS === "darwin" ? "访达" : "文件资源管理器") +
-                "位于前台时生效。保存后按快捷键直接发送。"
+              ? "Global shortcut. Sends selected items from Finder or File Explorer. Otherwise opens a file picker."
+              : "全局快捷键。在访达或资源管理器中直接发送选中项，其他情况下打开文件选择框。"
           }}
-          <span v-if="/^(Ctrl|Cmd)\+[ACVXZSTNWFQ]$/.test(letter)" class="bad">{{
-            t("常用快捷键可能与文件管理器冲突。")
+          <span v-if="/^(Ctrl|Cmd)\+[ACVXZSTNWFQJ]$/.test(letter)" class="bad">{{
+            t("全局快捷键可能覆盖其他应用的快捷键。")
           }}</span>
         </p>
         <p v-if="state.shortcutError" class="bad">
@@ -583,7 +579,7 @@ onMounted(() => {
         <p>
           {{ t("发送和接收成功时可播放提示音。仅在收到文件时发送系统通知。") }}
         </p>
-        <small>Rnc 0.5.0 · {{ state.ips?.join(" / ") }}</small>
+        <small>Rnc 0.5.1 · {{ state.ips?.join(" / ") }}</small>
       </section>
       <section v-else key="history" class="panel">
         <div v-if="!state.history?.length" class="empty">

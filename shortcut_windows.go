@@ -31,7 +31,6 @@ func detectDevice() string {
 
 var user32 = windows.NewLazySystemDLL("user32.dll")
 var registered string
-var explorer uintptr
 
 func foregroundExplorer() uintptr {
 	h, _, _ := user32.NewProc("GetForegroundWindow").Call()
@@ -43,13 +42,9 @@ func foregroundExplorer() uintptr {
 	}
 	return 0
 }
-func pollShortcut(key string) (bool, error) {
-	h := foregroundExplorer()
-	if h == 0 {
-		key = ""
-	}
-	if registered != key {
-		explorer = 0
+func pollShortcut(key string) (shortcutHit, error) {
+	changed := registered != key
+	if changed {
 		if registered != "" {
 			user32.NewProc("UnregisterHotKey").Call(0, 123)
 		}
@@ -57,20 +52,24 @@ func pollShortcut(key string) (bool, error) {
 		if key != "" {
 			c, err := parseCombination(key, "windows")
 			if err != nil {
-				return false, err
+				return 0, err
 			}
 			ok, _, _ := user32.NewProc("RegisterHotKey").Call(0, 123, uintptr(0x4000|c.mods), uintptr(c.key))
 			if ok == 0 {
-				return false, fmt.Errorf("快捷键已被占用或无法注册，请更换组合")
+				return 0, fmt.Errorf("快捷键已被占用或无法注册，请更换组合")
 			}
 			registered = key
 		}
 	}
 	var msg [64]byte
 	hit, _, _ := user32.NewProc("PeekMessageW").Call(uintptr(unsafe.Pointer(&msg[0])), 0, 0x312, 0x312, 1)
-	valid := h == explorer && registered != "" && hit != 0
-	explorer = h
-	return valid, nil
+	if changed || registered == "" || hit == 0 {
+		return 0, nil
+	}
+	if foregroundExplorer() != 0 {
+		return fileManagerHit, nil
+	}
+	return globalHit, nil
 }
 func selectedPaths() ([]string, error) {
 	h := foregroundExplorer()
@@ -87,4 +86,32 @@ $items=@($views[0].Document.SelectedItems() | Where-Object {$_.IsFileSystem} | F
 ConvertTo-Json -InputObject $items -Compress
 `, h))
 	})
+}
+
+func chooseShortcutFiles(title string) ([]string, error) {
+	cmd := hidden(context.Background(), `
+$ErrorActionPreference='Stop'
+[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.Multiselect = $true
+$dialog.Title = $env:RNC_PICK_TITLE
+$owner = New-Object System.Windows.Forms.Form
+$owner.ShowInTaskbar = $false
+$owner.Opacity = 0
+$owner.TopMost = $true
+try {
+ $owner.Show()
+ $owner.Activate()
+ if ($dialog.ShowDialog($owner) -eq 'OK') {
+   ConvertTo-Json -InputObject @($dialog.FileNames) -Compress
+ }
+} finally { $dialog.Dispose(); $owner.Dispose() }
+`)
+	cmd.Env = append(cmd.Environ(), "RNC_PICK_TITLE="+title)
+	b, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("无法打开文件选择框")
+	}
+	return decodeSelection(b)
 }

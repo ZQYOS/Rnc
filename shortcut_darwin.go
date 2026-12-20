@@ -2,6 +2,8 @@ package main
 
 /*
 #cgo LDFLAGS: -framework Carbon
+#include <stdlib.h>
+char *rncChoose(const char *);
 int rncPoll(int,int);
 */
 import "C"
@@ -10,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"unsafe"
 )
 
 func detectDevice() string {
@@ -24,11 +27,11 @@ func detectDevice() string {
 	}
 	return "mac"
 }
-func pollShortcut(key string) (bool, error) {
+func pollShortcut(key string) (shortcutHit, error) {
 	k := -1
 	c, e := parseCombination(key, "darwin")
 	if e != nil {
-		return false, e
+		return 0, e
 	}
 	switch {
 	case c.key >= 112:
@@ -40,9 +43,9 @@ func pollShortcut(key string) (bool, error) {
 	}
 	n := C.rncPoll(C.int(k), C.int(c.mods))
 	if n < 0 {
-		return false, fmt.Errorf("快捷键已被占用或无法注册，请更换组合")
+		return 0, fmt.Errorf("快捷键已被占用或无法注册，请更换组合")
 	}
-	return n == 1, nil
+	return shortcutHit(n), nil
 }
 func selectedPaths() ([]string, error) {
 	return readSelection(func(ctx context.Context) *exec.Cmd {
@@ -55,4 +58,15 @@ JSON.stringify(finder.frontmost() ? finder.selection().map(item => {
 }) : [])
 `)
 	})
+}
+
+func chooseShortcutFiles(title string) ([]string, error) {
+	t := C.CString(title)
+	defer C.free(unsafe.Pointer(t))
+	data := C.rncChoose(t)
+	if data == nil {
+		return nil, nil
+	}
+	defer C.free(unsafe.Pointer(data))
+	return decodeSelection([]byte(C.GoString(data)))
 }

@@ -2,6 +2,7 @@ import { ref } from "vue";
 export const english = ref(!navigator.language.startsWith("zh"));
 const en: Record<string, string> = {
   系统默认: "System default",
+  无法打开文件选择框: "Could not open the file picker.",
   语言: "Language",
   设备: "Devices",
   设置: "Settings",
@@ -116,8 +117,8 @@ const en: Record<string, string> = {
   "请先配对一台对端设备，多台时请在管理页选择目标":
     "Pair a device first. If several are paired, select a default device.",
   未知操作: "Unknown operation.",
-  "常用快捷键可能与文件管理器冲突。":
-    "This combination may override a file manager shortcut.",
+  "全局快捷键可能覆盖其他应用的快捷键。":
+    "This combination may override a shortcut in another app.",
 };
 export function t(s: string) {
   return english.value ? (en[s] ?? s) : s;

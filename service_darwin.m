@@ -89,14 +89,14 @@ void rncAlert(const char *text, int sound, int notify,int english) {
 #import <Carbon/Carbon.h>
 static EventHotKeyRef shortcut;
 static int activeKey=-1;
-static BOOL triggered;
+static int triggered;
 static BOOL finderActive(void) {
     return [NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier isEqualToString:@"com.apple.finder"];
 }
 static OSStatus rncKey(EventHandlerCallRef next,EventRef event,void *unused){
     EventHotKeyID key;
     if(GetEventParameter(event,kEventParamDirectObject,typeEventHotKeyID,NULL,sizeof(key),NULL,&key)!=noErr || key.signature!='RNCK') return eventNotHandledErr;
-    if(finderActive())triggered=YES;
+    triggered=finderActive()?2:1;
     return noErr;
 }
 int rncPoll(int key,int flags){
@@ -107,7 +107,7 @@ int rncPoll(int key,int flags){
             EventTypeSpec type={kEventClassKeyboard,kEventHotKeyPressed};
             if(InstallApplicationEventHandler(rncKey,1,&type,NULL,&handler)!=noErr){result=-1;return;}
         }
-        int want=finderActive() && key>=0 ? (key|(flags<<8)):-1;
+        int want=key>=0 ? (key|(flags<<8)):-1;
         UInt32 modifiers=((flags&1)?optionKey:0)|((flags&2)?controlKey:0)|((flags&4)?shiftKey:0)|((flags&8)?cmdKey:0);
         if(want!=activeKey){
             triggered=NO;
@@ -139,4 +139,25 @@ void rncDock(void){
 
 int englishUI(void){
     @autoreleasepool { return ![NSLocale.preferredLanguages.firstObject hasPrefix:@"zh"]; }
+}
+
+char *rncChoose(const char *title) {
+    __block char *result = NULL;
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        @autoreleasepool {
+            NSOpenPanel *panel = [NSOpenPanel openPanel];
+            panel.message = [NSString stringWithUTF8String:title];
+            panel.allowsMultipleSelection = YES;
+            panel.canChooseFiles = YES;
+            panel.canChooseDirectories = YES;
+            [NSApp activateIgnoringOtherApps:YES];
+            if ([panel runModal] != NSModalResponseOK) return;
+            NSMutableArray *paths = [NSMutableArray array];
+            for (NSURL *url in panel.URLs)
+                if (url.fileURL && url.path) [paths addObject:url.path];
+            NSData *json = [NSJSONSerialization dataWithJSONObject:paths options:0 error:nil];
+            if (json) result = strdup([[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease].UTF8String);
+        }
+    });
+    return result;
 }

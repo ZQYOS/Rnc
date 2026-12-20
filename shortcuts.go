@@ -46,14 +46,37 @@ func (a *App) validateShortcut(x Action) error {
 	}
 	return nil
 }
+
+type shortcutHit int
+
+const (
+	globalHit shortcutHit = iota + 1
+	fileManagerHit
+)
+
+func shortcutPaths(hit shortcutHit, selection, picker func() ([]string, error)) ([]string, error) {
+	if hit == fileManagerHit {
+		paths, err := selection()
+		if err == nil && len(paths) > 0 {
+			return paths, nil
+		}
+	}
+	if hit == 0 {
+		return nil, nil
+	}
+	return picker()
+}
+
 func (a *App) shortcutLoop() {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	var last string
 	busy := make(chan struct{}, 1)
-	for range time.Tick(300 * time.Millisecond) {
+	for range time.Tick(100 * time.Millisecond) {
 		a.Lock()
 		key, id := a.cfg.Shortcut, a.cfg.ShortcutID
+		peer, paired := a.cfg.Friends[id]
+		lang := a.cfg.Language
 		a.Unlock()
 		if _, err := parseCombination(key, runtime.GOOS); err != nil {
 			key = ""
@@ -65,21 +88,22 @@ func (a *App) shortcutLoop() {
 		previous := last
 		last = key
 		a.Lock()
-		if key == "" || pressed || key != previous {
+		if err == nil {
 			a.shortcutError = ""
 		}
 		if err != nil {
 			a.shortcutError = err.Error()
 		}
 		a.Unlock()
-		if !pressed || key == "" || id == "" {
+		if pressed == 0 || key == "" || id == "" || !paired || previous != key {
 			continue
 		}
 		select {
 		case busy <- struct{}{}:
 			go func() {
 				defer func() { <-busy }()
-				paths, err := selectedPaths()
+				title := "Rnc · " + textFor(englishFor(lang), "发送到 ", "Send to ") + peer.Name
+				paths, err := shortcutPaths(pressed, selectedPaths, func() ([]string, error) { return chooseShortcutFiles(title) })
 				if err == nil && len(paths) > 0 {
 					a.Lock()
 					same := key == a.cfg.Shortcut && id == a.cfg.ShortcutID
@@ -103,11 +127,14 @@ func readSelection(cmd func(context.Context) *exec.Cmd) ([]string, error) {
 	if e != nil {
 		return nil, fmt.Errorf("无法读取所选文件，请确认文件管理器权限")
 	}
+	return decodeSelection(b)
+}
+func decodeSelection(b []byte) ([]string, error) {
 	var paths []string
 	if len(b) == 0 {
 		return nil, nil
 	}
-	if e = json.Unmarshal(b, &paths); e != nil {
+	if e := json.Unmarshal(b, &paths); e != nil {
 		return nil, e
 	}
 	for i, p := range paths {

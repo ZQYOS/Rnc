@@ -33,3 +33,29 @@ func TestLanguage(t *testing.T) {
 		t.Fatal("invalid language accepted")
 	}
 }
+
+func TestGlobalShortcut(t *testing.T) {
+	for _, tc := range []struct {
+		hit                    shortcutHit
+		selected, picked, want string
+	}{
+		{0, "old", "new", ""}, {globalHit, "old", "new", "new"}, {globalHit, "old", "", ""},
+		{fileManagerHit, "selected", "new", "selected"}, {fileManagerHit, "", "new", "new"},
+	} {
+		paths := func(p string) ([]string, error) {
+			if p == "" {
+				return nil, nil
+			}
+			return []string{p}, nil
+		}
+		got, err := shortcutPaths(tc.hit, func() ([]string, error) {
+			if tc.hit != fileManagerHit {
+				t.Fatal("read background selection")
+			}
+			return paths(tc.selected)
+		}, func() ([]string, error) { return paths(tc.picked) })
+		if err != nil || (tc.want == "" && len(got) != 0) || (tc.want != "" && (len(got) != 1 || got[0] != tc.want)) {
+			t.Fatal(tc, got, err)
+		}
+	}
+}
