@@ -8,7 +8,7 @@
 
 ![Rnc 设备主页，使用示例设备](docs/devices.png)
 
-> 当前为测试版，适合可信局域网。Windows 已交叉编译，尚未完成 Windows 真机联调。安装包没有商业签名，macOS 使用本地签名，未公证。
+> 当前为测试版，建议在可信局域网内使用。Windows 版已在真机上测试，未发现明显问题。Windows 安装包未签名，macOS 版使用本地签名，未公证。
 
 ## 首次使用
 
@@ -72,7 +72,7 @@ packaging/win11 包含 IExplorerCommand 扩展源码和 MSIX 清单。经典菜�
 
 生成 dist/Rnc-x64.msix，安装后根据需要重新登录再检查菜单。普通 EXE 安装程序不包含此扩展。参考 [Microsoft 文件资源管理器菜单扩展说明](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer)。
 
-### 真机验收清单
+### 版本回归测试清单
 
 - [ ] Windows 安装、托盘、开始菜单、右键发送到以及两端登录自启。
 - [ ] 局域网自动发现、手动 IP 查找、双向配对、重启后保留配对。

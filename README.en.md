@@ -11,7 +11,7 @@ Send files and folders directly between macOS and Windows on a trusted local net
 ## First transfer
 
 1. **Apple silicon** — Open the DMG and drag Rnc into Applications. The app is signed locally and has not been notarized. You can build it from source below.
-2. **Windows x64** — Run Rnc-Setup-x64.exe. The installer adds a Send To shortcut and offers a classic context menu command. WebView2 is required. Windows binaries are unsigned and cross-compiled. Testing on a physical Windows machine is still pending.
+2. **Windows x64** — Run Rnc-Setup-x64.exe. The installer adds a Send To shortcut and offers a classic context menu command. WebView2 is required. The Windows build was tested on a physical PC with no apparent issues. The installer is unsigned.
 3. Open the Rnc window on each computer, select Add Device on one, and compare both six-digit codes before accepting on each computer. If discovery fails, use the other computer’s private IPv4 address.
 4. Drop a file on the paired device. The recipient saves it automatically to Downloads/Rnc. Conflicting names get numeric suffixes. Closing the window keeps the tray process running.
 
