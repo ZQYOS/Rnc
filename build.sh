@@ -14,6 +14,7 @@ go build -tags production -trimpath -ldflags="-s -w" -o dist/Rnc.app/Contents/Ma
 codesign --force --sign - dist/Rnc.app
 codesign --verify --strict dist/Rnc.app
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags production -trimpath -ldflags="-s -w -H windowsgui" -o dist/windows/Rnc.exe .
+python3 tests/check-windows-icon.py dist/windows/Rnc.exe
 makensis -V2 packaging/setup.nsi
 stage=$(mktemp -d)
 trap 'python3 -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$stage"' EXIT

@@ -32,3 +32,4 @@ const images=sizes.map((n,i)=>{
 fs.writeFileSync('packaging/icons/Rnc.ico',Buffer.concat([dir,...images]))
 JS
 go run github.com/akavel/rsrc@v0.10.2 -arch amd64 -ico packaging/icons/Rnc.ico -o rnc_windows_amd64.syso
+node packaging/icons/wails-icon.cjs rnc_windows_amd64.syso

@@ -290,7 +290,7 @@ onMounted(() => {
         title="设置"
         @click="navigate('settings')"
       >
-        <Settings /><img class="appmark" src="./swallow.png" alt="Rnc" />
+        <Settings />
       </button>
     </header>
     <Transition name="fade" mode="out-in">
@@ -491,7 +491,7 @@ onMounted(() => {
           /></label>
         </div>
         <p>发送和接收成功时可播放提示音。仅在收到文件时发送系统通知。</p>
-        <small>Rnc 0.4.0 · {{ state.ips?.join(" / ") }}</small>
+        <small>Rnc 0.4.1 · {{ state.ips?.join(" / ") }}</small>
       </section>
       <section v-else key="history" class="panel">
         <div v-if="!state.history?.length" class="empty">
