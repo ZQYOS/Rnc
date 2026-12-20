@@ -1,0 +1,85 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"golang.org/x/sys/windows"
+	"os/exec"
+	"strings"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+func hidden(ctx context.Context, script string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	return cmd
+}
+func detectDevice() string {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	out, _ := hidden(ctx, `(Get-CimInstance Win32_SystemEnclosure).ChassisTypes`).Output()
+	for _, v := range strings.Fields(string(out)) {
+		switch v {
+		case "8", "9", "10", "14", "30", "31", "32":
+			return "laptop"
+		}
+	}
+	return "desktop"
+}
+
+var user32 = windows.NewLazySystemDLL("user32.dll")
+var registered string
+var explorer uintptr
+
+func foregroundExplorer() uintptr {
+	h, _, _ := user32.NewProc("GetForegroundWindow").Call()
+	var buf [128]uint16
+	user32.NewProc("GetClassNameW").Call(h, uintptr(unsafe.Pointer(&buf[0])), 128)
+	switch windows.UTF16ToString(buf[:]) {
+	case "CabinetWClass", "ExploreWClass":
+		return h
+	}
+	return 0
+}
+func pollShortcut(key string) (bool, error) {
+	h := foregroundExplorer()
+	if h == 0 {
+		key = ""
+	}
+	if registered != key {
+		if registered != "" {
+			user32.NewProc("UnregisterHotKey").Call(0, 123)
+		}
+		registered = ""
+		if key != "" {
+			ok, _, _ := user32.NewProc("RegisterHotKey").Call(0, 123, 0x4002, uintptr(key[0]))
+			if ok == 0 {
+				return false, fmt.Errorf("快捷键注册失败，请换一个字母")
+			}
+			registered = key
+		}
+	}
+	var msg [64]byte
+	hit, _, _ := user32.NewProc("PeekMessageW").Call(uintptr(unsafe.Pointer(&msg[0])), 0, 0x312, 0x312, 1)
+	valid := h == explorer && registered != "" && hit != 0
+	explorer = h
+	return valid, nil
+}
+func selectedPaths() ([]string, error) {
+	h := foregroundExplorer()
+	if h == 0 {
+		return nil, nil
+	}
+	return readSelection(func(ctx context.Context) *exec.Cmd {
+		return hidden(ctx, fmt.Sprintf(`
+$ErrorActionPreference='Stop'
+[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
+$views=@((New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.HWND -eq %d -and $_.FullName -like '*\explorer.exe' })
+if ($views.Count -ne 1) {throw 'Select a single Explorer view'}
+$items=@($views[0].Document.SelectedItems() | Where-Object {$_.IsFileSystem} | ForEach-Object {$_.Path})
+ConvertTo-Json -InputObject $items -Compress
+`, h))
+	})
+}

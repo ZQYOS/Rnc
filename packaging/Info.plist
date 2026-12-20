@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.rnc.app</string>
+<key>CFBundleIconFile</key><string>Rnc.icns</string>
+<key>CFBundleExecutable</key><string>Rnc</string>
+<key>CFBundleName</key><string>Rnc</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>仅在按下发送快捷键时读取访达中选中的文件。</string>
+<key>NSLocalNetworkUsageDescription</key><string>发现同一局域网的电脑，向已配对设备传输文件。</string>
+<key>NSServices</key><array><dict>
+<key>NSMenuItem</key><dict><key>default</key><string>发送到 Windows（Rnc）</string></dict>
+<key>NSMessage</key><string>sendToWindows</string>
+<key>NSPortName</key><string>Rnc</string>
+<key>NSSendTypes</key><array><string>NSFilenamesPboardType</string><string>public.file-url</string></array>
+<key>NSRequiredContext</key><dict/>
+</dict></array>
+</dict></plist>

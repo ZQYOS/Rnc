@@ -1,0 +1,32 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: brew install makensis
+      - run: ./build.sh
+      - run: go test -race ./...
+      - run: go vet ./... && GOOS=windows GOARCH=amd64 go vet ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rnc-test-builds
+          path: |
+            dist/*.dmg
+            dist/Rnc-Setup-x64.exe
+          if-no-files-found: error
