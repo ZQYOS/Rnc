@@ -708,3 +708,15 @@ html[lang="en"] .prefs label input:not(.toggle) {
 html[lang="en"] .back {
   left: 78px;
 }
+.prefs .keyrow {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.prefs .keyrow select {
+  margin: 0;
+  padding: 4px;
+}
+.prefs .keyrow button {
+  padding: 5px 9px;
+  min-height: 30px;
+}

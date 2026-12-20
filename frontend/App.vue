@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { english, t, message, title } from "./i18n";
 import Device from "./Device.vue";
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import {
   Plus,
   Settings,
@@ -40,6 +40,7 @@ type RecordItem = {
 };
 type State = {
   kind: string;
+  draftShortcut?: string;
   shortcut: string;
   shortcutID: string;
   shortcutError: string;
@@ -82,6 +83,34 @@ function kind(p: Peer) {
   );
 }
 const recording = ref(false);
+const modifiers = computed(() =>
+  Array.from(
+    { length: state.value?.me.OS === "darwin" ? 15 : 7 },
+    (_, i) => i + 1,
+  )
+    .filter((mask) => mask !== 4)
+    .map((mask) =>
+      ["Ctrl", "Alt", "Shift", "Cmd"]
+        .filter((_, i) => mask & (1 << i))
+        .join("+"),
+    ),
+);
+const mainKeys = [
+  ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+  ...Array.from({ length: 12 }, (_, i) => "F" + (i + 1)),
+];
+const modifier = computed({
+  get: () => letter.value.split("+").slice(0, -1).join("+"),
+  set: (m: string) => {
+    letter.value = m + "+" + letter.value.split("+").pop();
+  },
+});
+const mainKey = computed({
+  get: () => letter.value.split("+").pop()!,
+  set: (k: string) => {
+    letter.value = modifier.value + "+" + k;
+  },
+});
 function startRecording(e: MouseEvent) {
   (e.currentTarget as HTMLButtonElement).focus();
   recording.value = true;
@@ -191,7 +220,13 @@ async function refresh() {
   document.documentElement.lang = english.value ? "en" : "zh-CN";
   state.value = next;
 }
+watch(recording, (On) => {
+  bridge.Call({ Op: "recordShortcut", On }).catch(warn);
+});
+window.addEventListener("blur", () => (recording.value = false));
 async function poll() {
+  if (recording.value)
+    bridge.Call({ Op: "recordShortcut", On: true }).catch(warn);
   try {
     await refresh();
   } catch (e) {
@@ -229,7 +264,8 @@ function navigate(next: string) {
   page.value = next;
   if (next === "settings") {
     enabled.value = !!state.value!.shortcut;
-    letter.value = state.value!.shortcut || "Ctrl+J";
+    letter.value =
+      state.value!.shortcut || state.value!.draftShortcut || "Ctrl+J";
     if (letter.value.length === 1) letter.value = "Ctrl+" + letter.value;
     target.value =
       state.value!.shortcutID ||
@@ -278,6 +314,7 @@ async function awaitSave() {
       Inbox: folder.value,
       Kind: model.value,
       Code: enabled.value ? letter.value : "",
+      DraftShortcut: letter.value,
       ID: enabled.value ? target.value : "",
     })
   )
@@ -506,35 +543,44 @@ onMounted(() => {
         <h3>{{ t("快捷发送") }}</h3>
         <div class="group">
           <label
-            >{{ t("发送选中的文件")
+            >{{ t("启用全局快捷键")
             }}<input
               class="toggle"
               type="checkbox"
               v-model="enabled"
               :disabled="!peers.length"
           /></label>
-          <template v-if="enabled">
-            <div class="keyrow">
-              <span>{{ t("快捷键") }}</span><button
-                class="recorder"
-                :class="{ recording }"
-                @click="startRecording"
-                @blur="recording = false"
-                @keydown="capture"
-              >
-                {{
-                  recording ? t("按下组合键…") : letter.split("+").join(" + ")
-                }}</button
-              ><button @click="letter = 'Ctrl+J'">{{ t("重置") }}</button>
-            </div>
-            <label
-              >{{ t("发送到")
-              }}<select v-model="target">
-                <option v-for="p in peers" :key="p.ID" :value="p.ID">
-                  {{ p.Name }}
-                </option>
-              </select></label
-            ></template
+          <div class="keyrow">
+            <span>{{ t("全局快捷键") }}</span>
+            <select v-model="modifier" :aria-label="t('修饰键')">
+              <option v-for="m in modifiers" :key="m" :value="m">
+                {{ m }}
+              </option>
+            </select>
+            +
+            <select v-model="mainKey" :aria-label="t('主键')">
+              <option v-for="k in mainKeys" :key="k">{{ k }}</option>
+            </select>
+            <button
+              class="recorder"
+              :class="{ recording }"
+              @click="startRecording"
+              @blur="recording = false"
+              @keydown="capture"
+            >
+              {{
+                recording ? t("按下组合键…") : t("录制快捷键")
+              }}</button><button @click="letter = 'Ctrl+J'">
+              {{ t("重置") }}
+            </button>
+          </div>
+          <label v-if="peers.length"
+            >{{ t("发送到")
+            }}<select v-model="target">
+              <option v-for="p in peers" :key="p.ID" :value="p.ID">
+                {{ p.Name }}
+              </option>
+            </select></label
           >
         </div>
         <p v-if="!peers.length">{{ t("请先配对一台设备。") }}</p>
@@ -544,9 +590,11 @@ onMounted(() => {
               ? "Global shortcut. Sends selected items from Finder or File Explorer. Otherwise opens a file picker."
               : "全局快捷键。在访达或资源管理器中直接发送选中项，其他情况下打开文件选择框。"
           }}
-          <span v-if="/^(Ctrl|Cmd)\+[ACVXZSTNWFQJ]$/.test(letter)" class="bad">{{
-            t("全局快捷键可能覆盖其他应用的快捷键。")
-          }}</span>
+          <span
+            v-if="/^(Ctrl|Cmd)\+[ACVXZSTNWFQJ]$/.test(letter)"
+            class="bad"
+            >{{ t("全局快捷键可能覆盖其他应用的快捷键。") }}</span
+          >
         </p>
         <p v-if="state.shortcutError" class="bad">
           {{ message(state.shortcutError) }}
@@ -579,7 +627,7 @@ onMounted(() => {
         <p>
           {{ t("发送和接收成功时可播放提示音。仅在收到文件时发送系统通知。") }}
         </p>
-        <small>Rnc 0.5.1 · {{ state.ips?.join(" / ") }}</small>
+        <small>Rnc 0.5.2 · {{ state.ips?.join(" / ") }}</small>
       </section>
       <section v-else key="history" class="panel">
         <div v-if="!state.history?.length" class="empty">

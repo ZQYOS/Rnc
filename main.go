@@ -31,6 +31,7 @@ var local = func() string {
 }()
 
 type Action struct {
+	DraftShortcut                 string
 	Kind                          string
 	Op, ID, Code, Name, Inbox, IP string
 	Paths                         []string
@@ -73,6 +74,12 @@ func (a *App) action(x Action) error {
 	a.Lock()
 	defer a.Unlock()
 	switch x.Op {
+	case "recordShortcut":
+		a.recordUntil = time.Time{}
+		if x.On {
+			a.recordUntil = time.Now().Add(3 * time.Second)
+		}
+		return nil
 	case "open":
 		if e := os.MkdirAll(a.cfg.Inbox, 0700); e != nil {
 			return e
@@ -94,6 +101,14 @@ func (a *App) action(x Action) error {
 			x.ID = ""
 		}
 
+		if x.Code != "" {
+			a.cfg.DraftShortcut = x.Code
+		} else if x.DraftShortcut != "" {
+			if _, err := parseCombination(x.DraftShortcut, runtime.GOOS); err != nil {
+				return err
+			}
+			a.cfg.DraftShortcut = x.DraftShortcut
+		}
 		a.cfg.Shortcut = x.Code
 		a.cfg.ShortcutID = x.ID
 		a.cfg.Kind = x.Kind
@@ -186,7 +201,7 @@ func (a *App) ui(w http.ResponseWriter, r *http.Request) {
 		a.Lock()
 		defer a.Unlock()
 		_, err := os.Stat(launchPath())
-		json.NewEncoder(w).Encode(map[string]any{"language": a.cfg.Language, "english": englishFor(a.cfg.Language), "me": me, "kind": a.cfg.Kind, "shortcut": a.cfg.Shortcut, "shortcutID": a.cfg.ShortcutID, "shortcutError": a.shortcutError, "modern": hasModernMenu(), "classic": classicEnabled(), "started": a.started, "verified": a.verified, "ips": localIPs(), "preferred": a.cfg.Default, "friends": a.cfg.Friends, "near": a.near, "pending": a.pending, "history": a.events, "inbox": a.cfg.Inbox, "sound": a.cfg.Sound, "notify": a.cfg.Notify, "private": a.cfg.Private, "startup": err == nil, "now": time.Now().Unix()})
+		json.NewEncoder(w).Encode(map[string]any{"language": a.cfg.Language, "english": englishFor(a.cfg.Language), "me": me, "kind": a.cfg.Kind, "draftShortcut": a.cfg.DraftShortcut, "shortcut": a.cfg.Shortcut, "shortcutID": a.cfg.ShortcutID, "shortcutError": a.shortcutError, "modern": hasModernMenu(), "classic": classicEnabled(), "started": a.started, "verified": a.verified, "ips": localIPs(), "preferred": a.cfg.Default, "friends": a.cfg.Friends, "near": a.near, "pending": a.pending, "history": a.events, "inbox": a.cfg.Inbox, "sound": a.cfg.Sound, "notify": a.cfg.Notify, "private": a.cfg.Private, "startup": err == nil, "now": time.Now().Unix()})
 		return
 	}
 	if e := a.action(x); e != nil {

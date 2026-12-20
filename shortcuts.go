@@ -77,6 +77,9 @@ func (a *App) shortcutLoop() {
 		key, id := a.cfg.Shortcut, a.cfg.ShortcutID
 		peer, paired := a.cfg.Friends[id]
 		lang := a.cfg.Language
+		if time.Now().Before(a.recordUntil) {
+			key = ""
+		}
 		a.Unlock()
 		if _, err := parseCombination(key, runtime.GOOS); err != nil {
 			key = ""

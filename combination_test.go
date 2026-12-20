@@ -59,3 +59,18 @@ func TestGlobalShortcut(t *testing.T) {
 		}
 	}
 }
+
+func TestDisabledShortcutDraft(t *testing.T) {
+	dir := t.TempDir()
+	a, err := load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = a.action(Action{Op: "settings", Name: "Test", Inbox: dir, DraftShortcut: "Ctrl+Alt+7"}); err != nil {
+		t.Fatal(err)
+	}
+	b, err := load(dir)
+	if err != nil || b.cfg.Shortcut != "" || b.cfg.DraftShortcut != "Ctrl+Alt+7" {
+		t.Fatal("disabled shortcut not retained", err)
+	}
+}

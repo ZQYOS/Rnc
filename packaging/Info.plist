@@ -5,8 +5,8 @@
 <key>CFBundleIconFile</key><string>Rnc.icns</string>
 <key>CFBundleExecutable</key><string>Rnc</string>
 <key>CFBundleName</key><string>Rnc</string>
-<key>CFBundleVersion</key><string>7</string>
-<key>CFBundleShortVersionString</key><string>0.5.1</string>
+<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>0.5.2</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSUIElement</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>仅在按下发送快捷键时读取访达中选中的文件。</string>

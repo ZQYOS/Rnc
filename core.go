@@ -35,6 +35,7 @@ type Pending struct {
 	Until int64
 }
 type Config struct {
+	DraftShortcut              string
 	Language                   string
 	Kind, Shortcut, ShortcutID string
 	Sound, Notify, Private     bool
@@ -50,6 +51,7 @@ type Event struct {
 }
 type App struct {
 	shortcutError string
+	recordUntil   time.Time
 	alert         func(string, bool, bool)
 	sync.Mutex
 	dir, id, token string
