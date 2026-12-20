@@ -38,3 +38,7 @@ GOOS=windows GOARCH=amd64 go vet ./...
 ```
 
 Build the frontend before invoking Go directly. Outputs are written to dist. The macOS app targets the build machine’s architecture. The Windows installer targets x64.
+
+## License
+
+[MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
